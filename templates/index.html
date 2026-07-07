@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>방랑자의 지도 — 랜덤 여행지 추천</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <!-- 3D 캔버스 -->
+  <div id="scene-container"></div>
+
+  <!-- 로딩 오버레이 -->
+  <div id="loading">
+    <div class="loading-inner">
+      <div class="compass">🧭</div>
+      <p>대한민국 지도를 펼치는 중...</p>
+    </div>
+  </div>
+
+  <!-- 헤더 -->
+  <header id="header">
+    <h1>방랑자의 지도</h1>
+    <p class="subtitle">전국을 떠도는 방랑자여, 그대는 어디까지 가봤는가?</p>
+  </header>
+
+  <!-- 우측 상단 로그인 위젯 -->
+  <div id="auth-widget" class="glass">
+    <div id="auth-guest" class="auth-state">
+      <button id="open-login">로그인</button>
+      <button id="open-register" class="ghost">회원가입</button>
+    </div>
+    <div id="auth-user" class="auth-state hidden">
+      <span class="auth-hello">👤 <b id="auth-username"></b>님</span>
+      <button id="logout-btn" class="ghost">로그아웃</button>
+    </div>
+  </div>
+
+  <!-- 로그인/회원가입 모달 -->
+  <div id="auth-modal" class="modal-backdrop hidden">
+    <form id="auth-form" class="glass modal-card">
+      <button type="button" id="auth-modal-close" class="modal-close" title="닫기">✕</button>
+      <h2 id="auth-modal-title">로그인</h2>
+      <p id="auth-error" class="auth-error hidden"></p>
+      <label class="field">
+        <span class="field-label">아이디</span>
+        <input type="text" id="auth-username-input" autocomplete="username" required minlength="3" maxlength="50">
+      </label>
+      <label class="field">
+        <span class="field-label">비밀번호</span>
+        <input type="password" id="auth-password-input" autocomplete="current-password" required minlength="4">
+      </label>
+      <label class="field hidden" id="auth-email-field">
+        <span class="field-label">이메일 (선택)</span>
+        <input type="email" id="auth-email-input">
+      </label>
+      <button type="submit" id="auth-submit-btn">로그인</button>
+      <p class="auth-switch">
+        <span id="auth-switch-text">계정이 없으신가요?</span>
+        <a href="#" id="auth-switch-link">회원가입</a>
+      </p>
+    </form>
+  </div>
+
+  <!-- 컨트롤 패널 -->
+  <aside id="control-panel" class="glass">
+    <label class="field">
+      <span class="field-label">지역 범위</span>
+      <select id="province-select">
+        <option value="">🇰🇷 전국 어디든</option>
+      </select>
+    </label>
+    <label class="field">
+      <span class="field-label">추천 계절</span>
+      <select id="season-select">
+        <option value="">🗓️ 계절 상관없이</option>
+      </select>
+    </label>
+    <label class="check-field">
+      <input type="checkbox" id="curated-only" checked>
+      <span>인기 여행지 위주로 추천</span>
+    </label>
+    <label class="check-field">
+      <input type="checkbox" id="exclude-visited">
+      <span>가본 곳은 제외</span>
+    </label>
+    <button id="spin-btn">
+      <span class="dice">🎲</span> 랜덤 여행지 뽑기
+    </button>
+    <div id="visited-counter">
+      <span class="stamp">📍</span>
+      <span id="visited-count">0</span> / <span id="dest-total">0</span> 곳 정복
+      <div class="progress-track"><div id="progress-bar"></div></div>
+    </div>
+  </aside>
+
+  <!-- 결과 패널 -->
+  <aside id="result-panel" class="glass hidden">
+    <button id="close-result" title="닫기">✕</button>
+    <div class="result-province" id="r-province"></div>
+    <h2 id="r-name"></h2>
+    <p class="result-tagline" id="r-tagline"></p>
+    <p class="result-desc" id="r-desc"></p>
+    <div class="result-section" id="r-spots-wrap">
+      <h3>🗺️ 추천 명소</h3>
+      <ul class="chips" id="r-spots"></ul>
+    </div>
+    <div class="result-section" id="r-foods-wrap">
+      <h3>🍜 먹거리</h3>
+      <ul class="chips chips-food" id="r-foods"></ul>
+    </div>
+    <div class="result-meta">
+      <span id="r-season"></span>
+      <span id="r-tags"></span>
+    </div>
+    <div class="result-actions">
+      <a id="r-naver" href="#" target="_blank" rel="noopener">🔍 여행 정보 검색</a>
+      <a id="r-map" href="#" target="_blank" rel="noopener">🗺️ 네이버 지도</a>
+    </div>
+    <button id="visit-toggle">🏁 여기 가봤어요!</button>
+  </aside>
+
+  <!-- 툴팁 -->
+  <div id="tooltip" class="hidden"></div>
+
+  <!-- 도움말 -->
+  <div id="hint">마우스 드래그로 회전 · 휠로 확대 · 지역 클릭으로 정보 보기</div>
+
+  <script type="module" src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
