@@ -403,7 +403,9 @@ function updateHover() {
   if (mesh) {
     const { destId, destName, province, name } = mesh.userData;
     if (!selectedDest || destId !== selectedDest.id) setDestEmissive(destId, 0x445588, 0.9);
-    tooltip.innerHTML = `<span class="t-prov">${province}</span>${destName === province ? name : destName}`;
+    // 여행지 이름과 실제 폴리곤 이름이 다르면(예: 울릉군 destination 안의 '독도') 함께 표기
+    const label = (name !== destName && !name.startsWith(destName)) ? `${destName} (${name})` : destName;
+    tooltip.innerHTML = `<span class="t-prov">${province}</span>${label}`;
     tooltip.classList.remove('hidden');
     document.body.style.cursor = 'pointer';
   } else {

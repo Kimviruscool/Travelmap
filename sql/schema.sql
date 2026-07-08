@@ -1,5 +1,5 @@
 -- ============================================================
--- 방랑자의 지도 — MySQL 스키마
+-- Travel Map — MySQL 스키마
 -- 실행: mysql -u root -p < sql/schema.sql
 -- ============================================================
 
@@ -8,15 +8,15 @@ CREATE DATABASE IF NOT EXISTS travelmap
 
 USE travelmap;
 
--- ------------------------------------------------------------
--- 1) 아이디(회원) 테이블
--- ------------------------------------------------------------
 DROP TABLE IF EXISTS visited;
 DROP TABLE IF EXISTS destination_seasons;
 DROP TABLE IF EXISTS destinations;
 DROP TABLE IF EXISTS seasons;
 DROP TABLE IF EXISTS users;
 
+-- ------------------------------------------------------------
+-- 1) 아이디(회원) 테이블
+-- ------------------------------------------------------------
 CREATE TABLE users (
   id            INT AUTO_INCREMENT PRIMARY KEY,
   username      VARCHAR(50)  NOT NULL UNIQUE,
@@ -82,18 +82,8 @@ CREATE TABLE visited (
   FOREIGN KEY (destination_id) REFERENCES destinations(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ------------------------------------------------------------
--- 예시 조회
--- ------------------------------------------------------------
--- 봄에 가기 좋은 여행지 목록
---   SELECT d.name, d.province
---   FROM destinations d
---   JOIN destination_seasons ds ON ds.destination_id = d.id
---   JOIN seasons s ON s.id = ds.season_id
---   WHERE s.name = '봄';
---
--- 특정 회원이 방문 완료한 여행지
---   SELECT d.name, v.visited_at
---   FROM visited v
---   JOIN destinations d ON d.id = v.destination_id
---   WHERE v.user_id = 1;
+-- select * from visited;
+-- select * from users;
+-- select * from seasons;
+-- select * from destinations;
+-- select * from destination_seasons;

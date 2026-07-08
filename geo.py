@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """GeoJSON 시군구 코드 → 여행지 단위 변환 로직 (app.py, seed_db.py 공용)."""
 import json
+import random
 import re
 from pathlib import Path
 
@@ -20,8 +21,10 @@ PROVINCES = {
 SEJONG_PREFIX = "29"
 # 2013년 통계청 경계 기준 데이터라 이후 개명된 행정구역명을 최신 명칭으로 보정
 # (예: 인천 남구 → 미추홀구, 2018년 개명. 경계 자체는 변경 없음)
+# 독도(37440, 직접 추가한 폴리곤)는 행정구역상 울릉군 소속이므로 같은 여행지로 병합
 NAME_OVERRIDES = {
     ("23", "남구"): "미추홀구",
+    ("37", "독도"): "울릉군",
 }
 # "수원시권선구" 같은 일반시 산하 행정구 → "수원시"로 병합
 _CITY_DISTRICT = re.compile(r"^(.+?시)(.+구)$")
@@ -61,3 +64,35 @@ def derive_destinations(geojson: dict | None = None) -> list[dict]:
         })
         dest["codes"].append(code)
     return sorted(merged.values(), key=lambda d: d["id"])
+
+
+SEASON_NAMES = ["봄", "여름", "가을", "겨울"]
+
+FALLBACK_TAGLINES = [
+    "아직 덜 알려진, 숨은 보석 같은 곳",
+    "관광객보다 현지의 일상이 먼저 보이는 곳",
+    "지도에서 한 번쯤 눈길이 머무는 곳",
+    "느린 여행이 어울리는 조용한 동네",
+]
+
+
+def build_fallback_info(dest_id: str, name: str, province: str) -> dict:
+    """큐레이션이 없는 여행지에 사용할 기본 안내문 (DB seed·API 폴백 공용)."""
+    rng = random.Random(dest_id)
+    return {
+        "tagline": rng.choice(FALLBACK_TAGLINES),
+        "description": (
+            f"{name}은(는) {province}에 자리한 여행지입니다. "
+            "잘 알려진 관광 코스는 적지만, 그만큼 붐비지 않는 풍경과 "
+            "동네만의 맛집·시장을 천천히 둘러보는 재미가 있습니다."
+        ),
+        "spots": [], "foods": [], "season": "사계절", "tags": ["숨은 여행지"],
+    }
+
+
+def seasons_from_label(label: str, all_season_names: list) -> list:
+    """'봄·가을', '겨울(해돋이)·여름', '사계절' 같은 표기에서 계절명을 추출."""
+    if not label or "사계절" in label:
+        return list(all_season_names)
+    found = [name for name in SEASON_NAMES if name in label]
+    return found or list(all_season_names)
