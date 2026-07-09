@@ -6,6 +6,7 @@
 """
 import os
 
+from dotenv import load_dotenv
 from flask import Flask, jsonify, request, send_file, session
 from flask_login import (
     LoginManager, current_user, login_required, login_user, logout_user,
@@ -13,6 +14,8 @@ from flask_login import (
 
 from geo import GEOJSON_PATH, build_fallback_info, derive_destinations, seasons_from_label
 from models import Destination, Season, User, Visited, db
+
+load_dotenv()  # 로컬 개발용 .env 파일이 있으면 읽어들임 (Docker는 compose가 직접 환경변수로 주입)
 
 DB_USER = os.environ.get("TRAVELMAP_DB_USER", "root")
 DB_PASSWORD = os.environ.get("TRAVELMAP_DB_PASSWORD", "1234")

@@ -1,6 +1,9 @@
 -- ============================================================
 -- Travel Map — MySQL 스키마
 -- 실행: mysql -u root -p < sql/schema.sql
+-- 여러 번 실행해도 안전하도록 CREATE TABLE IF NOT EXISTS만 사용한다.
+-- (예전엔 DROP TABLE로 시작해서, 재실행할 때마다 회원·방문기록이
+--  통째로 날아가는 사고가 있었음 — 절대 DROP TABLE을 다시 넣지 말 것)
 -- ============================================================
 
 CREATE DATABASE IF NOT EXISTS travelmap
@@ -8,16 +11,10 @@ CREATE DATABASE IF NOT EXISTS travelmap
 
 USE travelmap;
 
-DROP TABLE IF EXISTS visited;
-DROP TABLE IF EXISTS destination_seasons;
-DROP TABLE IF EXISTS destinations;
-DROP TABLE IF EXISTS seasons;
-DROP TABLE IF EXISTS users;
-
 -- ------------------------------------------------------------
 -- 1) 아이디(회원) 테이블
 -- ------------------------------------------------------------
-CREATE TABLE users (
+CREATE TABLE IF NOT EXISTS users (
   id            INT AUTO_INCREMENT PRIMARY KEY,
   username      VARCHAR(50)  NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
@@ -28,13 +25,13 @@ CREATE TABLE users (
 -- ------------------------------------------------------------
 -- 2) 계절 테이블
 -- ------------------------------------------------------------
-CREATE TABLE seasons (
+CREATE TABLE IF NOT EXISTS seasons (
   id            TINYINT AUTO_INCREMENT PRIMARY KEY,
   name          VARCHAR(20) NOT NULL UNIQUE,   -- 봄 / 여름 / 가을 / 겨울
   display_order TINYINT     NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT INTO seasons (name, display_order) VALUES
+INSERT IGNORE INTO seasons (name, display_order) VALUES
   ('봄', 1), ('여름', 2), ('가을', 3), ('겨울', 4);
 
 -- ------------------------------------------------------------
@@ -42,7 +39,7 @@ INSERT INTO seasons (name, display_order) VALUES
 --    id 는 통계청 시도코드(2자리)-지역명 형식 (예: '37-영주시')
 --    spots/foods/tags 는 리스트를 JSON 배열로 저장
 -- ------------------------------------------------------------
-CREATE TABLE destinations (
+CREATE TABLE IF NOT EXISTS destinations (
   id           VARCHAR(20)  PRIMARY KEY,
   name         VARCHAR(100) NOT NULL,
   province     VARCHAR(50)  NOT NULL,
@@ -61,7 +58,7 @@ CREATE TABLE destinations (
 -- 4) 여행지 ↔ 계절 다대다 분류 테이블
 --    "봄에 가기 좋은 곳", "겨울에 가기 좋은 곳" 조회에 사용
 -- ------------------------------------------------------------
-CREATE TABLE destination_seasons (
+CREATE TABLE IF NOT EXISTS destination_seasons (
   destination_id VARCHAR(20) NOT NULL,
   season_id      TINYINT     NOT NULL,
   PRIMARY KEY (destination_id, season_id),
@@ -72,7 +69,7 @@ CREATE TABLE destination_seasons (
 -- ------------------------------------------------------------
 -- 5) 방문완료 테이블 (회원별 여행지 방문 기록)
 -- ------------------------------------------------------------
-CREATE TABLE visited (
+CREATE TABLE IF NOT EXISTS visited (
   id             INT AUTO_INCREMENT PRIMARY KEY,
   user_id        INT         NOT NULL,
   destination_id VARCHAR(20) NOT NULL,

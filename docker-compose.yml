@@ -1,0 +1,34 @@
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${TRAVELMAP_DB_PASSWORD:?.env 파일에 TRAVELMAP_DB_PASSWORD를 설정하세요}
+      MYSQL_DATABASE: ${TRAVELMAP_DB_NAME:-travelmap}
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${TRAVELMAP_DB_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      TRAVELMAP_DB_HOST: db
+      TRAVELMAP_DB_PORT: 3306
+      TRAVELMAP_DB_USER: root
+      TRAVELMAP_DB_PASSWORD: ${TRAVELMAP_DB_PASSWORD:?.env 파일에 TRAVELMAP_DB_PASSWORD를 설정하세요}
+      TRAVELMAP_DB_NAME: ${TRAVELMAP_DB_NAME:-travelmap}
+      TRAVELMAP_SECRET_KEY: ${TRAVELMAP_SECRET_KEY:?.env 파일에 TRAVELMAP_SECRET_KEY를 설정하세요}
+    ports:
+      - "5000:5000"
+
+volumes:
+  db_data:
